@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Build;
 
 import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -16,9 +17,43 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Methods:
  *   start({ cues: [{delayMs, text}], paceName })  — start service with cue schedule
  *   stop()                                         — cancel all pending cues and stop service
+ *
+ * Events:
+ *   "speech" { state: "start"|"end", text?, isCountdown? } — real utterance
+ *   progress from the service's UtteranceProgressListener, so the WebView can
+ *   swell the run-view rings for exactly as long as a cue is audible.
  */
 @CapacitorPlugin(name = "PacerTimer")
 public class PacerTimerPlugin extends Plugin {
+
+    /** The live plugin instance, so the service (a separate component with no
+     *  reference to the Capacitor bridge) can push events to the WebView.
+     *  Set on load; the WebView owns at most one instance at a time. */
+    private static volatile PacerTimerPlugin instance;
+
+    @Override
+    public void load() {
+        instance = this;
+    }
+
+    /**
+     * Forward a real utterance-progress event to JavaScript. Called by
+     * PacerTimerService on its main-looper handler. Safe no-op when the
+     * WebView/plugin isn't alive (e.g. cue fired while the app process was
+     * rebirthed by an alarm with no UI) — the audio still plays; only the
+     * visual swell has nothing to attach to.
+     */
+    public static void emitSpeech(boolean started, String text, boolean isCountdown) {
+        PacerTimerPlugin p = instance;
+        if (p == null) return;
+        JSObject data = new JSObject();
+        data.put("state", started ? "start" : "end");
+        if (started) {
+            data.put("text", text != null ? text : "");
+            data.put("isCountdown", isCountdown);
+        }
+        p.notifyListeners("speech", data);
+    }
 
     @PluginMethod
     public void start(PluginCall call) {

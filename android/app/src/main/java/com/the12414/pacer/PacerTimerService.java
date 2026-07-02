@@ -155,6 +155,13 @@ public class PacerTimerService extends Service {
      *  countdown numbers QUEUE_FLUSH-cancel an opening cue on the first
      *  (cold-engine) cycle.  volatile: cleared from a TTS worker thread. */
     private volatile boolean       ourSpeaking       = false;
+    /** What the current utterance is saying — captured in speak() so the
+     *  UtteranceProgressListener.onStart (a TTS worker thread, which only gets
+     *  the utterance id) can forward text + countdown-ness to the WebView for
+     *  the speech-gated ring swell.  QUEUE_FLUSH means at most one utterance is
+     *  live at a time, so a single pair of fields suffices. */
+    private volatile String        currentUtteranceText        = "";
+    private volatile boolean       currentUtteranceIsCountdown = false;
     /** True once startForeground() has been called in this process lifetime.
      *  Lets a stale alarm tell "I cold-started this service" (must satisfy the
      *  foreground contract before quitting) from "a pace is already running"
@@ -565,6 +572,11 @@ public class PacerTimerService extends Service {
         // Set synchronously, before tts.speak(), so an immediately-following
         // countdown sees the busy state with no race window.
         ourSpeaking = true;
+        // skipIfBusy doubles as "this is a countdown number" — only countdowns
+        // carry it (see buildCueSchedule) — which is exactly the distinction the
+        // WebView's ring swell wants.
+        currentUtteranceText        = text;
+        currentUtteranceIsCountdown = skipIfBusy;
         // Duck other audio (music, podcasts) for the duration of this cue.
         requestAudioFocus();
         // QUEUE_FLUSH interrupts any in-progress utterance so countdown numbers
@@ -602,7 +614,14 @@ public class PacerTimerService extends Service {
      * service owns: the ourSpeaking busy flag, audio-focus release, and logging.
      */
     private final UtteranceProgressListener ttsListener = new UtteranceProgressListener() {
-        @Override public void onStart(String utteranceId) { /* no-op (was the audio-begins diagnostic) */ }
+        @Override public void onStart(String utteranceId) {
+            // Real audio just began — tell the WebView so the ring swell opens
+            // exactly with the voice. Warmup pulses are silent; skip them.
+            if (utteranceId == null || utteranceId.startsWith("warmup")) return;
+            final String  text        = currentUtteranceText;
+            final boolean isCountdown = currentUtteranceIsCountdown;
+            handler.post(() -> PacerTimerPlugin.emitSpeech(true, text, isCountdown));
+        }
 
         @Override public void onDone(String utteranceId) {
             ourSpeaking = false;   // direct (volatile) so a following cue sees it at once
@@ -862,6 +881,10 @@ public class PacerTimerService extends Service {
      *  next cue; "cue-last-" uses a short grace so music recovers promptly. */
     private void handleUtteranceEnd(String utteranceId) {
         if (utteranceId == null || utteranceId.startsWith("warmup")) return;     // warmup — no focus to release
+        // Close the WebView's speech gate. Interrupted utterances never reach
+        // here (onStop returns early for QUEUE_FLUSH), so the replacing cue's
+        // onStart re-gates without a stale end sneaking in between.
+        PacerTimerPlugin.emitSpeech(false, null, false);
         long grace = utteranceId.startsWith("cue-mid-")
                 ? FOCUS_RELEASE_DELAY_MS
                 : FOCUS_SHORT_RELEASE_MS;

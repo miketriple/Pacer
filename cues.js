@@ -15,7 +15,8 @@ export class CueScheduler {
     this._stopFn     = null;        // injectable native TTS stop function () => Promise<void>
     this._speechToken = 0;          // identifies the active utterance; stale completions are ignored
     this._currentIsCountdown = false; // is the currently-speaking utterance a countdown number?
-    this._onSpeak    = null;        // optional (text, isCountdown) => void, fired when a cue begins
+    this._onSpeechStart = null;     // optional (text, isCountdown) => void — real utterance start
+    this._onSpeechEnd   = null;     // optional () => void — real utterance end (active utterance only)
   }
 
   // ── Configuration ────────────────────────────────────────────
@@ -37,11 +38,17 @@ export class CueScheduler {
     this._stopFn  = stopFn ?? null;
   }
 
-  /** Set a callback fired the moment any cue begins (opening, countdown, extra,
-   *  completion).  Runs on web and native alike, since the scheduler's queue is
-   *  exercised on both — used to drive the reactive ring flourish. */
-  setOnSpeak(fn) {
-    this._onSpeak = fn ?? null;
+  /**
+   * Hooks fired at the ACTUAL utterance boundaries of the web Speech API —
+   * onstart/onend of the active utterance, not queue hand-off time — used to
+   * gate the reactive ring flourish for exactly as long as speech is audible.
+   * Only meaningful on the web path: on Android the native service reports
+   * real utterance progress through the PacerTimer plugin instead, so these
+   * are simply left unset there.
+   */
+  setSpeechHooks(onStart, onEnd) {
+    this._onSpeechStart = onStart ?? null;
+    this._onSpeechEnd   = onEnd ?? null;
   }
 
   // ── Segment lifecycle ────────────────────────────────────────
@@ -154,15 +161,21 @@ export class CueScheduler {
     const { text, isCountdown } = this._queue.shift();
     this._busy = true;
     this._currentIsCountdown = isCountdown;
-    if (this._onSpeak) this._onSpeak(text, isCountdown);   // drive the reactive ring flourish
     // Token guards against stale completion callbacks.  When a high-priority cue
     // cancels an in-flight utterance, that utterance's onend/onerror (or the
     // native promise) still fires asynchronously afterward.  Without this guard
     // it would clobber _busy=false even though a newer utterance is now active —
     // which let countdown numbers enqueue and play late behind the new cue
     // (Chrome's documented cancel/onend race, confirmed in the box-breathing logs).
+    // The same guard keeps the speech hooks honest: a cancelled utterance's
+    // stale onend must not close the gate on the utterance that replaced it.
     const myToken = ++this._speechToken;
-    const done    = () => { if (myToken === this._speechToken) { this._busy = false; this._flush(); } };
+    const done    = () => {
+      if (myToken !== this._speechToken) return;
+      this._onSpeechEnd?.();
+      this._busy = false;
+      this._flush();
+    };
 
     if (this._speakFn) {
       // Native TTS path — chains via Promise resolution
@@ -184,6 +197,7 @@ export class CueScheduler {
       if (voice) u.voice = voice;
     }
 
+    u.onstart = () => { if (myToken === this._speechToken) this._onSpeechStart?.(text, isCountdown); };
     u.onend   = done;
     u.onerror = done;
     synth.speak(u);

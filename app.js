@@ -1209,16 +1209,19 @@ function animatePhaseTransition() {
 }
 
 // ── Reactive wavy decoration rings ────────────────────────────
-// Two faint wavy rings around the timer: subtle and calm at rest, but each
-// spoken cue or step change injects "energy" that swells the wave amplitude and
-// brightens them for a beat, then decays back to calm. A single RAF loop drives
-// both rings, and runs only while the timer screen is active.
+// Two faint wavy rings around the timer: subtle and calm at rest, but they
+// swell and brighten while a voice cue is actually being spoken, then decay
+// back to calm. The sustain is a GATE opened by a real speech-start event and
+// closed by the matching speech-end — web wires SpeechSynthesisUtterance
+// onstart/onend (cues.js setSpeechHooks); Android wires the native engine's
+// UtteranceProgressListener, bridged through the PacerTimer plugin's "speech"
+// event. A single RAF loop drives both rings, only while the timer is active.
 const ringFx = {
   raf: 0,
   t: 0,          // time accumulator (≈ seconds) for slow drift + resting breath
   spike: 0,      // one-shot onset punch (fades fast) — the attack of each event
-  hold: 0,       // sustain level held while an utterance is still being spoken
-  holdUntil: 0,  // ringFx.t value through which `hold` applies
+  gate: 0,       // sustain level while speech is audible; 0 when the gate is closed
+  gateCapT: 0,   // ringFx.t safety deadline — force-close if an end event is lost
   energy: 0,     // smoothed 0 calm → 1 energized; what actually drives the rings
   rings: [
     { id: 'decor-wave-1', r: 99,  waves: 7, baseAmp: 1.4, boostAmp: 5.5, baseOp: .14, boostOp: .55, drift:  0.16, breath: 0.9 },
@@ -1253,8 +1256,9 @@ const easeInOut = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 
 function updateRingFillFrame() {
   const ring  = document.getElementById('timer-ring-fill');
   const ghost = document.getElementById('timer-ring-ghost');
+  const dot   = document.getElementById('timer-ring-dot');
   const vs    = runtime.timer?.visualState();
-  if (!ring || !ghost || !vs) return;
+  if (!ring || !ghost || !dot || !vs) return;
 
   // Boundary bookkeeping: a natural one-step advance whose arc had reached
   // ~full hands the completed circle to the ghost; anything else (jump,
@@ -1281,15 +1285,24 @@ function updateRingFillFrame() {
   if (vs.isManual) {
     // CSS orbit owns the arc once updateTimerDisplay applies .is-manual (at
     // most one heartbeat behind this frame); until then keep the arc empty so
-    // only the dissolving ghost shows.
+    // only the dissolving ghost shows. The orbit comet is its own head, so
+    // the now-dot hides.
     offset = RING_C;
     if (ring.classList.contains('is-manual')) offset = 0;
     else ring.style.strokeDashoffset = offset.toFixed(1);
+    dot.style.opacity = '0';
   } else {
     // Fill clockwise: empty (RING_C) → full (0), completing exactly at the
     // step boundary. Opacity stays 1 — the reset lives entirely in the ghost.
     offset = RING_C * (1 - Math.min(1, vs.elapsed / vs.duration));
     ring.style.strokeDashoffset = offset.toFixed(1);
+    // The "now" dot rides the sweep head. The circle's stroke starts at the
+    // SVG's 3 o'clock (screen 12 o'clock — the whole ring is rotated -90°),
+    // so the head angle is simply fill-fraction × 2π along the same path.
+    const a = (1 - offset / RING_C) * 2 * Math.PI;
+    dot.setAttribute('cx', (105 + 92 * Math.cos(a)).toFixed(2));
+    dot.setAttribute('cy', (105 + 92 * Math.sin(a)).toFixed(2));
+    dot.style.opacity = '1';
   }
   ring.style.opacity = '1';
 
@@ -1303,17 +1316,20 @@ function _resetRingVisual() {
   _ghostIndex = -1;
   const ghost = document.getElementById('timer-ring-ghost');
   if (ghost) ghost.style.opacity = '0';
+  const dot = document.getElementById('timer-ring-dot');
+  if (dot) { dot.setAttribute('cx', '197'); dot.setAttribute('cy', '105'); dot.style.opacity = '0'; }
 }
 
 function ringFxFrame() {
   ringFx.t += 0.016;
   updateRingFillFrame();
-  // Envelope: a fast-decaying onset spike plus a sustain that holds while the
-  // current utterance is still being spoken, so the swell lasts about as long as
-  // the words. energy chases the target — snappy attack, gentle release.
+  // Envelope: a fast-decaying onset spike plus a sustain gated by real speech
+  // events, so the swell lasts exactly as long as the words are audible.
+  // energy chases the target — snappy attack, gentle release.
   ringFx.spike *= 0.88;
   if (ringFx.spike < 0.002) ringFx.spike = 0;
-  const sustain = ringFx.t < ringFx.holdUntil ? ringFx.hold : 0;
+  if (ringFx.gate > 0 && ringFx.t >= ringFx.gateCapT) ringFx.gate = 0;   // lost end event — cap
+  const sustain = ringFx.gate;
   const target  = Math.min(1, sustain + ringFx.spike);
   ringFx.energy += (target - ringFx.energy) * (target > ringFx.energy ? 0.3 : 0.08);
   if (ringFx.energy < 0.002 && target === 0) ringFx.energy = 0;
@@ -1332,28 +1348,27 @@ function ringFxFrame() {
 function startRingFx() { if (!ringFx.raf) ringFxFrame(); }            // self-schedules the loop
 function stopRingFx()  { if (ringFx.raf) { cancelAnimationFrame(ringFx.raf); ringFx.raf = 0; } }
 /**
- * Excite the decoration rings for an event. `spike` is a one-shot onset punch
- * (fades fast); `holdLevel` is sustained for `durationMs` so a long cue swells
- * longer than a short countdown number. Overlapping excitations add their spikes
- * and keep the longer/stronger hold (e.g. a step change landing on the opening cue).
+ * Open the speech gate: a real utterance just started. Countdown numbers get a
+ * slightly gentler swell than protected cues (opening/extra/completion). The
+ * gate stays open until ringFxSpeechEnd — with a text-length-derived safety cap
+ * so a lost end event (engine error, missed bridge message) can't leave the
+ * rings swelling forever. Back-to-back cues simply re-open the gate.
  */
-function exciteRingFx(spike, holdLevel, durationMs) {
-  ringFx.spike = Math.min(1, ringFx.spike + spike);
-  const until = ringFx.t + durationMs / 1000;
-  if (ringFx.t < ringFx.holdUntil) {
-    ringFx.hold      = Math.max(ringFx.hold, holdLevel);
-    ringFx.holdUntil = Math.max(ringFx.holdUntil, until);
-  } else {
-    ringFx.hold      = holdLevel;
-    ringFx.holdUntil = until;
-  }
+function ringFxSpeechStart(text, isCountdown) {
+  ringFx.spike    = Math.min(1, ringFx.spike + (isCountdown ? 0.18 : 0.28));
+  ringFx.gate     = isCountdown ? 0.40 : 0.52;
+  ringFx.gateCapT = ringFx.t + (estimateSpeechMs(text) + 2000) / 1000;
+}
+
+/** Close the speech gate: the active utterance finished (or was stopped). */
+function ringFxSpeechEnd() {
+  ringFx.gate = 0;
 }
 
 /**
- * Rough spoken-duration estimate (ms) from text length, so the ring swell lasts
- * about as long as the utterance. Web could use the real onend, but the APK (the
- * real target) plays audio natively and hands JS only a no-op, so a text estimate
- * is what works on both. ~16 chars/sec ≈ a calm TTS rate.
+ * Rough spoken-duration estimate (ms) from text length. No longer the swell's
+ * clock — real utterance start/end events drive the gate now — this only sizes
+ * the safety cap that force-closes the gate if an end event never arrives.
  */
 function estimateSpeechMs(text) {
   const chars = (text || '').trim().length;
@@ -1696,14 +1711,21 @@ if (window.speechSynthesis) {
   setTimeout(populateVoicePicker, 100);
 }
 
-/** Silence the web CueScheduler on native — PacerTimerService handles all audio. */
+/** Silence the web CueScheduler on native — PacerTimerService handles all audio —
+ *  and subscribe to its real utterance progress so the ring swell tracks actual
+ *  speech (UtteranceProgressListener → PacerTimerPlugin "speech" events). */
 async function initPlatform() {
   if (!window.Capacitor?.isNativePlatform()) return;
-  if (!window.Capacitor?.Plugins?.PacerTimer) {
+  const plugin = window.Capacitor?.Plugins?.PacerTimer;
+  if (!plugin) {
     console.warn('PacerTimer plugin not found — falling back to web TTS');
     return;
   }
   runtime.cues.setSpeakFn(() => Promise.resolve());
+  plugin.addListener('speech', d => {
+    if (d?.state === 'start') ringFxSpeechStart(d.text || '', !!d.isCountdown);
+    else ringFxSpeechEnd();
+  });
 }
 
 async function init() {
@@ -1717,10 +1739,12 @@ async function init() {
   await loadTemplates();
   await initPlatform();
   runtime.cues.setVoice(state.settings.voiceName);
-  // Each spoken cue swells the rings for ~its duration; countdown numbers are
-  // briefer and a touch gentler than protected cues.
-  runtime.cues.setOnSpeak((text, isCountdown) =>
-    exciteRingFx(isCountdown ? 0.18 : 0.28, isCountdown ? 0.40 : 0.52, estimateSpeechMs(text)));
+  // Web path: gate the ring swell on the Speech API's real utterance boundaries.
+  // On Android these hooks stay unset — initPlatform subscribes to the native
+  // engine's utterance progress instead, so the swell can't double-fire.
+  if (!window.Capacitor?.isNativePlatform()) {
+    runtime.cues.setSpeechHooks(ringFxSpeechStart, ringFxSpeechEnd);
+  }
   syncPaces();
   // Skip Service Worker inside Capacitor — it uses its own asset serving layer.
   if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform()) {

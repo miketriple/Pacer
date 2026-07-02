@@ -113,8 +113,18 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
    instead of hard borders, and content scrolls softly under them. */
 #screen-home .app-header, #screen-builder .app-header { border-bottom:none; background:linear-gradient(to bottom, var(--bg), var(--bg) 55%, transparent); }
 #screen-home .screen-footer, #screen-builder .screen-footer { border-top:none; background:linear-gradient(to top, var(--bg), var(--bg) 55%, transparent); }
-/* Wordmark: accent color, no glow — light is reserved for the timer ring. */
-.logo { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:22px; letter-spacing:.14em; color:var(--accent); flex-shrink:0; }
+/* Logo lockup: the ring mark carries the accent; the wordmark stays quiet in
+   text color — light and color belong to the mark, not the letters. The mark
+   is the run view distilled: ghost tracks, 2/3 time ring, 1/3 rounds ring,
+   and the "now" dot at the sweep head (mirrored live by .timer-ring-dot). */
+.logo { display:flex; align-items:center; gap:9px; flex-shrink:0; }
+.logo-mark { width:26px; height:26px; }
+.logo-mark .lm-track  { fill:none; stroke:var(--accent);  opacity:.16; }
+.logo-mark .lm-track2 { fill:none; stroke:var(--accent2); opacity:.13; }
+.logo-mark .lm-outer  { fill:none; stroke:url(#logo-grad); stroke-linecap:round; }
+.logo-mark .lm-inner  { fill:none; stroke:var(--accent2); stroke-linecap:round; opacity:.9; }
+.logo-mark .lm-dot    { fill:var(--accent2); }
+.logo-word { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:20px; letter-spacing:.13em; color:var(--text); }
 .logo-small { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:16px; letter-spacing:.14em; color:var(--accent); opacity:.7; }
 .header-title { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:18px; letter-spacing:.04em; color:var(--text); }
 .header-name-input { flex:1; background:none; border:none; border-bottom:1px solid var(--border); border-radius:0; padding:4px 2px; font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:17px; color:var(--text); min-width:0; }
@@ -404,6 +414,10 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
    updateRingFillFrame dissolves while the next step's sweep is already moving,
    so a step boundary reads as an exhale instead of a stop. */
 .timer-ring-ghost { fill:none; stroke:url(#ring-grad); stroke-width:6; opacity:0; filter:drop-shadow(0 0 5px var(--accent-glow)); }
+/* The "now" dot riding the sweep head — positioned every frame by
+   updateRingFillFrame. Slightly wider than the stroke, accent2, no extra glow;
+   hidden on manual steps (the orbit comet is its own head). */
+.timer-ring-dot { fill:var(--accent2); opacity:0; }
 /* Gradient stops re-theme via the accent vars; --accent2 defaults to --accent, so
    on single-accent themes the gradient is simply a solid accent stroke. */
 .ring-grad-a { stop-color:var(--accent); }
@@ -414,7 +428,7 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 @keyframes ringOrbit { to { transform:rotate(360deg); } }
 /* Paused: still the screen so the state reads instantly — desaturate the ring and
    drop its glow. The decoration waves are frozen separately, from JS. */
-.is-paused .timer-ring-fill, .is-paused .timer-ring-ghost { filter:saturate(.25) brightness(.5); }
+.is-paused .timer-ring-fill, .is-paused .timer-ring-ghost, .is-paused .timer-ring-dot { filter:saturate(.25) brightness(.5); }
 .is-paused .timer-ring-fill.is-manual { animation-play-state:paused; }
 .timer-clock-overlay { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 /* Clock numerals: light-weight tabular Barlow — quiet watch-face precision (the
