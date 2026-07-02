@@ -1093,9 +1093,11 @@ function updateTimerDisplay(tickData = null) {
     subEl.textContent   = 'elapsed';
     ringFill.classList.add('is-manual');
     ringFill.style.strokeDashoffset = 0;
-    if (manualBtn) manualBtn.style.display = 'flex';
+    // visibility, not display: the button's slot is reserved on every step so
+    // the layout never shifts when a manual step arrives (run-view stability).
+    if (manualBtn) manualBtn.style.visibility = 'visible';
   } else {
-    if (manualBtn) manualBtn.style.display = 'none';
+    if (manualBtn) manualBtn.style.visibility = 'hidden';
     ringFill.classList.remove('is-manual');
     // Ceil keeps the clock at "N" for the full Nth second — changes on clean
     // whole-second boundaries rather than at 0.5 s marks. (The ring fill itself

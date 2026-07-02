@@ -353,9 +353,13 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 .step-end-btn { font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:600; padding:4px 10px; border-radius:6px; color:var(--text-muted); transition:background var(--transition),color var(--transition); }
 .step-end-btn.active { background:var(--accent); color:var(--accent-text); }
 
-/* Manual next button on timer screen */
+/* Manual next button on timer screen. visibility (not display) is what
+   updateTimerDisplay toggles: the button owns its slot on every step, so the
+   ring and labels never shift when a manual step appears — hidden means
+   invisible, never absent. */
 .btn-manual-next {
   display: flex;
+  visibility: hidden;
   align-items: center;
   justify-content: center;
   background: var(--accent);
@@ -381,8 +385,12 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 .timer-header { border-bottom:none; background:transparent; justify-content:center; }
 .timer-pace-name { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:15px; letter-spacing:.08em; color:var(--text); text-align:center; }
 .timer-body { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px 24px; text-align:center; }
-.timer-phase-label { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px; min-height:16px; }
-.timer-step-name { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:clamp(22px,6vw,28px); letter-spacing:.02em; color:var(--text); margin:0 0 16px; min-height:30px; }
+/* Run-view stability: every slot above and below the ring keeps a constant
+   height whether occupied or not — one line each for the phase label and step
+   name (ellipsized, never wrapped), a fixed two-line block for cue text — so
+   nothing recenters and the ring never moves between steps. */
+.timer-phase-label { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px; height:16px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.timer-step-name { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:clamp(22px,6vw,28px); letter-spacing:.02em; color:var(--text); margin:0 0 16px; min-height:30px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* Circular ring timer — the hero. The SVG is rotated -90° so the depleting arc
    starts at 12 o'clock; the clock overlay sits centered, outside the SVG so it
@@ -439,7 +447,7 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 @keyframes pausedBlink { 0%,100%{opacity:.55}50%{opacity:.2} }
 .timer-clock-sub { font-size:12px; color:var(--text-muted); margin-top:7px; letter-spacing:.04em; min-height:14px; }
 
-.timer-cue-text { font-size:14px; color:var(--text); opacity:.78; line-height:1.4; max-width:300px; margin:0 auto 16px; min-height:20px; }
+.timer-cue-text { font-size:14px; color:var(--text); opacity:.78; line-height:1.4; max-width:300px; margin:0 auto 16px; height:40px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .timer-overall-progress { display:flex; gap:14px; justify-content:center; align-items:flex-start; flex-wrap:wrap; max-width:300px; margin:0 auto 10px; min-height:12px; }
 /* Each section is a cluster of dots; a repeating group's dots are tied together by
    a faint underline that brightens to accent2 while it's the active section. */
@@ -453,7 +461,7 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 .prog-count { font-family:'Barlow',sans-serif; font-variant-numeric:tabular-nums; font-size:13px; color:var(--text-muted); letter-spacing:.04em; text-align:center; width:100%; margin-bottom:6px; }
 .prog-line { width:100%; max-width:240px; height:3px; border-radius:2px; background:var(--surface3); overflow:hidden; }
 .prog-line-fill { width:0; height:100%; background:var(--accent); border-radius:2px; transition:width .26s linear; }
-.timer-next { font-size:12px; color:var(--text-muted); opacity:.7; letter-spacing:.02em; }
+.timer-next { font-size:12px; color:var(--text-muted); opacity:.7; letter-spacing:.02em; height:15px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* Bottom control bar: a 3-column grid (side | pause | side) puts the enlarged
    pause in the centre column so it sits dead-centre on screen; the side groups
    hug it (left right-aligned, right left-aligned). prev/restart sit left; next +
