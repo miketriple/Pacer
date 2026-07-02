@@ -113,8 +113,9 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
    instead of hard borders, and content scrolls softly under them. */
 #screen-home .app-header, #screen-builder .app-header { border-bottom:none; background:linear-gradient(to bottom, var(--bg), var(--bg) 55%, transparent); }
 #screen-home .screen-footer, #screen-builder .screen-footer { border-top:none; background:linear-gradient(to top, var(--bg), var(--bg) 55%, transparent); }
-.logo { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:22px; letter-spacing:.12em; color:var(--accent); text-shadow:0 0 10px var(--accent-glow); flex-shrink:0; }
-.logo-small { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:16px; letter-spacing:.12em; color:var(--accent); opacity:.7; }
+/* Wordmark: accent color, no glow — light is reserved for the timer ring. */
+.logo { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:22px; letter-spacing:.14em; color:var(--accent); flex-shrink:0; }
+.logo-small { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:16px; letter-spacing:.14em; color:var(--accent); opacity:.7; }
 .header-title { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:18px; letter-spacing:.04em; color:var(--text); }
 .header-name-input { flex:1; background:none; border:none; border-bottom:1px solid var(--border); border-radius:0; padding:4px 2px; font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:17px; color:var(--text); min-width:0; }
 .header-name-input::placeholder { color:var(--text-muted); }
@@ -264,9 +265,9 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 .step-name-input::placeholder { color:var(--text-muted); }
 .step-name-input:focus { outline:none; }
 .step-duration-wrap { display:flex; align-items:center; gap:2px; flex-shrink:0; }
-.step-time-input { width:38px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:4px 4px; color:var(--text); font-family:'Share Tech Mono',monospace; font-size:13px; text-align:center; -webkit-appearance:none; }
+.step-time-input { width:38px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:4px 4px; color:var(--text); font-family:'Barlow',sans-serif; font-variant-numeric:tabular-nums; font-size:13px; text-align:center; -webkit-appearance:none; }
 .step-time-input:focus { outline:none; border-color:var(--accent); }
-.step-colon { font-family:'Share Tech Mono',monospace; font-size:13px; color:var(--text-muted); }
+.step-colon { font-family:'Barlow',sans-serif; font-size:13px; color:var(--text-muted); }
 
 .step-card-actions { display:flex; gap:2px; padding:0 10px 10px; flex-wrap:wrap; align-items:center; }
 .step-voice-cue-row { display:flex; align-items:center; gap:6px; flex:1; min-width:0; }
@@ -289,7 +290,7 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 /* Extra voice cues within a step */
 .step-extra-cues { padding:0 12px 8px; display:flex; flex-direction:column; gap:6px; }
 .extra-cue-row { display:flex; align-items:center; gap:6px; }
-.extra-cue-offset { width:44px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:4px 6px; color:var(--text); font-family:'Share Tech Mono',monospace; font-size:12px; text-align:center; -webkit-appearance:none; flex-shrink:0; }
+.extra-cue-offset { width:44px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:4px 6px; color:var(--text); font-family:'Barlow',sans-serif; font-variant-numeric:tabular-nums; font-size:12px; text-align:center; -webkit-appearance:none; flex-shrink:0; }
 .extra-cue-offset:focus { outline:none; border-color:var(--accent); }
 .extra-cue-label { font-size:11px; color:var(--text-muted); flex-shrink:0; }
 .extra-cue-text { flex:1; background:none; border:none; border-bottom:1px solid var(--border); font-size:13px; color:var(--text-muted); font-style:italic; padding:2px 2px; min-width:0; }
@@ -316,7 +317,7 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 .group-name-input:focus { outline:none; }
 .group-repeats-wrap { display:flex; align-items:center; gap:5px; flex-shrink:0; }
 .group-repeats-label { font-size:12px; color:var(--text-muted); }
-.group-repeats-input { width:36px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:3px 4px; color:var(--text); font-family:'Share Tech Mono',monospace; font-size:13px; text-align:center; -webkit-appearance:none; }
+.group-repeats-input { width:36px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:3px 4px; color:var(--text); font-family:'Barlow',sans-serif; font-variant-numeric:tabular-nums; font-size:13px; text-align:center; -webkit-appearance:none; }
 .group-repeats-input:focus { outline:none; border-color:var(--accent); }
 .group-repeats-x { font-size:12px; color:var(--text-muted); }
 .group-body { padding:10px 10px 4px; display:flex; flex-direction:column; gap:8px; }
@@ -416,7 +417,10 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 .is-paused .timer-ring-fill, .is-paused .timer-ring-ghost { filter:saturate(.25) brightness(.5); }
 .is-paused .timer-ring-fill.is-manual { animation-play-state:paused; }
 .timer-clock-overlay { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-.timer-clock { font-family:'Share Tech Mono',monospace; font-size:clamp(44px,13vw,58px); color:var(--text); line-height:1; letter-spacing:.01em; }
+/* Clock numerals: light-weight tabular Barlow — quiet watch-face precision (the
+   ring owns the glow). Tabular figures keep the countdown from jittering as
+   digits change width. */
+.timer-clock { font-family:'Barlow',sans-serif; font-weight:300; font-variant-numeric:tabular-nums; font-size:clamp(44px,13vw,58px); color:var(--text); line-height:1; letter-spacing:.03em; }
 .timer-clock.paused { animation:pausedBlink 1.2s ease-in-out infinite; }
 @keyframes pausedBlink { 0%,100%{opacity:.55}50%{opacity:.2} }
 .timer-clock-sub { font-size:12px; color:var(--text-muted); margin-top:7px; letter-spacing:.04em; min-height:14px; }
@@ -432,7 +436,7 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 .overall-dot.done { background:var(--accent2); opacity:.55; }
 .overall-dot.active { background:var(--accent); }
 /* Fallback for long ungrouped paces (> 24 steps): a compact count + slim line. */
-.prog-count { font-family:'Share Tech Mono',monospace; font-size:13px; color:var(--text-muted); letter-spacing:.04em; text-align:center; width:100%; margin-bottom:6px; }
+.prog-count { font-family:'Barlow',sans-serif; font-variant-numeric:tabular-nums; font-size:13px; color:var(--text-muted); letter-spacing:.04em; text-align:center; width:100%; margin-bottom:6px; }
 .prog-line { width:100%; max-width:240px; height:3px; border-radius:2px; background:var(--surface3); overflow:hidden; }
 .prog-line-fill { width:0; height:100%; background:var(--accent); border-radius:2px; transition:width .26s linear; }
 .timer-next { font-size:12px; color:var(--text-muted); opacity:.7; letter-spacing:.02em; }
@@ -465,7 +469,7 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 @keyframes popIn { from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1} }
 .complete-title { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:32px; letter-spacing:.04em; color:var(--text); }
 .complete-name { font-size:16px; color:var(--text-muted); }
-.complete-time { font-family:'Share Tech Mono',monospace; font-size:28px; color:var(--accent); }
+.complete-time { font-family:'Barlow',sans-serif; font-weight:300; font-variant-numeric:tabular-nums; font-size:28px; color:var(--accent); }
 .complete-actions { display:flex; gap:12px; width:100%; margin-top:16px; }
 
 /* ============================================================
