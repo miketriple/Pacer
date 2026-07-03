@@ -24,10 +24,14 @@ svg { display: block; }
      pace-card chevrons — while --accent stays the primary action color. */
   --accent2:      var(--accent);
   --bg:           #060d06;
-  /* App background. Defaults to the flat --bg so existing themes are unchanged;
-     themes can override with a gradient that fades into --bg at the edges
-     (e.g. forest) for atmospheric depth behind the content. */
-  --bg-gradient:  var(--bg);
+  /* Atmosphere: the radial light-lift behind every screen — one shared
+     geometry, per-theme colors. Themes supply --atmo-1 (inner light, mixed
+     ~15% toward their accent and nudged brighter) and --atmo-2 (the mid
+     falloff at ~half that mix). Defaults resolve to --bg, i.e. a flat
+     no-op, so a theme without a pair simply has no atmosphere. */
+  --atmo-1:       var(--bg);
+  --atmo-2:       var(--bg);
+  --bg-gradient:  radial-gradient(125% 80% at 50% 38%, var(--atmo-1) 0%, var(--atmo-2) 45%, var(--bg) 78%);
   --surface:      #0c1a0c;
   --surface2:     #132213;
   --surface3:     #1b2e1b;
@@ -49,25 +53,30 @@ svg { display: block; }
 [data-theme="sage"]   { --accent:#8fbf9f; --accent2:#b8cdb0; --accent-dim:rgba(143,191,159,.14); --accent-glow:rgba(143,191,159,.30); --accent-text:#0c1a12; }
 [data-theme="forest"] { --accent:#4ade80; --accent2:#a3e635; --accent-dim:rgba(74,222,128,.14);  --accent-glow:rgba(74,222,128,.38);  --accent-text:#052e16; }
 
-/* Dark mode per theme */
-[data-theme="ember"]:not([data-mode="light"])  { --bg:#0d0804; --surface:#1c1008; --surface2:#25160c; --surface3:#2e1c12; --text:#f8f0e8; --text-muted:#8a7060; }
-[data-theme="dusk"]:not([data-mode="light"])   { --bg:#090610; --surface:#120d1e; --surface2:#1a1428; --surface3:#231c32; --text:#f0ecf8; --text-muted:#7a6a92; }
-[data-theme="arctic"]:not([data-mode="light"]) { --bg:#04090e; --surface:#0a1420; --surface2:#101d2c; --surface3:#162638; --text:#e8f4f8; --text-muted:#5a7e9a; }
-[data-theme="chalk"]:not([data-mode="light"])  { --bg:#080808; --surface:#141414; --surface2:#1e1e1e; --surface3:#282828; --text:#f0f0f0; --text-muted:#888; }
-[data-theme="sage"]:not([data-mode="light"])   { --bg:#121a15; --surface:#1b2620; --surface2:#25332b; --surface3:#2f3f35; --text:#e4ede6; --text-muted:#8aa090; }
-[data-theme="forest"]:not([data-mode="light"]) { --bg:#0c1710; --bg-gradient:radial-gradient(125% 80% at 50% 38%, #21402e 0%, #16291d 45%, var(--bg) 78%); --surface:#182c1f; --surface2:#22402f; --surface3:#2d543d; --text:#e8f3ea; --text-muted:#8aa896; }
+/* Dark mode per theme — each supplies its atmosphere pair, mixed from its own
+   accent hue (the venom pair lives on :root scoped to dark, since venom's
+   base tokens ARE the :root; it precedes the per-theme rules so they win). */
+:root:not([data-mode="light"]) { --atmo-1:#113409; --atmo-2:#0a1e07; }
+[data-theme="ember"]:not([data-mode="light"])  { --bg:#0d0804; --atmo-1:#371604; --atmo-2:#1e0d04; --surface:#1c1008; --surface2:#25160c; --surface3:#2e1c12; --text:#f8f0e8; --text-muted:#8a7060; }
+[data-theme="dusk"]:not([data-mode="light"])   { --bg:#090610; --atmo-1:#261338; --atmo-2:#150b21; --surface:#120d1e; --surface2:#1a1428; --surface3:#231c32; --text:#f0ecf8; --text-muted:#7a6a92; }
+[data-theme="arctic"]:not([data-mode="light"]) { --bg:#04090e; --atmo-1:#06303c; --atmo-2:#04171f; --surface:#0a1420; --surface2:#101d2c; --surface3:#162638; --text:#e8f4f8; --text-muted:#5a7e9a; }
+[data-theme="chalk"]:not([data-mode="light"])  { --bg:#080808; --atmo-1:#222222; --atmo-2:#141414; --surface:#141414; --surface2:#1e1e1e; --surface3:#282828; --text:#f0f0f0; --text-muted:#888; }
+[data-theme="sage"]:not([data-mode="light"])   { --bg:#121a15; --atmo-1:#2a3c31; --atmo-2:#1c2820; --surface:#1b2620; --surface2:#25332b; --surface3:#2f3f35; --text:#e4ede6; --text-muted:#8aa090; }
+[data-theme="forest"]:not([data-mode="light"]) { --bg:#0c1710; --atmo-1:#21402e; --atmo-2:#16291d; --surface:#182c1f; --surface2:#22402f; --surface3:#2d543d; --text:#e8f3ea; --text-muted:#8aa896; }
 
-/* Light mode */
-[data-mode="light"] { --bg:#f2faf2; --surface:#fff; --surface2:#e8f5e8; --surface3:#daeeda; --text:#0c1a0c; --text-muted:#5a7a5a; --border:rgba(0,0,0,.08); --accent:#1a8a04; --accent-dim:rgba(26,138,4,.12); --accent-glow:rgba(26,138,4,.25); --accent-text:#fff; }
+/* Light mode. Resets the atmosphere pair to flat (var(--bg) resolves against
+   each theme's own light bg) so no dark-mode lift ever leaks onto a light
+   background; light themes wanting atmosphere re-declare their pair (forest). */
+[data-mode="light"] { --bg:#f2faf2; --atmo-1:var(--bg); --atmo-2:var(--bg); --surface:#fff; --surface2:#e8f5e8; --surface3:#daeeda; --text:#0c1a0c; --text-muted:#5a7a5a; --border:rgba(0,0,0,.08); --accent:#1a8a04; --accent-dim:rgba(26,138,4,.12); --accent-glow:rgba(26,138,4,.25); --accent-text:#fff; }
 [data-theme="ember"][data-mode="light"]  { --bg:#fdf5f0; --surface:#fff; --surface2:#fce8dc; --surface3:#f8d8c8; --text:#1a0c06; --text-muted:#7a5040; --border:rgba(0,0,0,.08); --accent:#cc2200; --accent-text:#fff; --accent-dim:rgba(204,34,0,.10); --accent-glow:rgba(204,34,0,.25); }
 [data-theme="dusk"][data-mode="light"]   { --bg:#f8f4fe; --surface:#fff; --surface2:#ede0fb; --surface3:#e0ccf8; --text:#140c28; --text-muted:#7060a0; --border:rgba(0,0,0,.08); --accent:#7700cc; --accent-text:#fff; --accent-dim:rgba(119,0,204,.10); --accent-glow:rgba(119,0,204,.25); }
 [data-theme="arctic"][data-mode="light"] { --bg:#f0f8fc; --surface:#fff; --surface2:#ddf0f8; --surface3:#c8e8f4; --text:#040c14; --text-muted:#406080; --border:rgba(0,0,0,.08); --accent:#0077cc; --accent-text:#fff; --accent-dim:rgba(0,119,204,.10); --accent-glow:rgba(0,119,204,.25); }
 [data-theme="chalk"][data-mode="light"]  { --bg:#f4f4f4; --surface:#fff; --surface2:#e8e8e8; --surface3:#d8d8d8; --text:#111; --text-muted:#666; --border:rgba(0,0,0,.08); --accent:#222; --accent-text:#fff; --accent-dim:rgba(34,34,34,.10); --accent-glow:rgba(34,34,34,.20); }
 [data-theme="sage"][data-mode="light"]   { --bg:#eef3ef; --surface:#fff; --surface2:#e2ebe4; --surface3:#d4e2d8; --text:#16241b; --text-muted:#5a7064; --border:rgba(0,0,0,.08); --accent:#3d7a52; --accent2:#6a9e7d; --accent-text:#fff; --accent-dim:rgba(61,122,82,.10); --accent-glow:rgba(61,122,82,.22); }
-[data-theme="forest"][data-mode="light"] { --bg:#d6e5db; --bg-gradient:radial-gradient(125% 80% at 50% 34%, #f2f8f4 0%, #e3efe7 46%, var(--bg) 80%); --surface:#fff; --surface2:#e7f1ea; --surface3:#d2e4d9; --text:#0e1f15; --text-muted:#4e6e5a; --border:rgba(0,0,0,.08); --accent:#1f9d52; --accent2:#5a9e2a; --accent-text:#fff; --accent-dim:rgba(31,157,82,.10); --accent-glow:rgba(31,157,82,.22); }
+[data-theme="forest"][data-mode="light"] { --bg:#d6e5db; --atmo-1:#f2f8f4; --atmo-2:#e3efe7; --surface:#fff; --surface2:#e7f1ea; --surface3:#d2e4d9; --text:#0e1f15; --text-muted:#4e6e5a; --border:rgba(0,0,0,.08); --accent:#1f9d52; --accent2:#5a9e2a; --accent-text:#fff; --accent-dim:rgba(31,157,82,.10); --accent-glow:rgba(31,157,82,.22); }
 
 @media (prefers-color-scheme: light) {
-  :root:not([data-mode="dark"]) { --bg:#f2faf2; --surface:#fff; --surface2:#e8f5e8; --surface3:#daeeda; --text:#0c1a0c; --text-muted:#5a7a5a; --border:rgba(0,0,0,.08); --accent:#1a8a04; --accent-dim:rgba(26,138,4,.12); --accent-glow:rgba(26,138,4,.25); --accent-text:#fff; }
+  :root:not([data-mode="dark"]) { --bg:#f2faf2; --atmo-1:var(--bg); --atmo-2:var(--bg); --surface:#fff; --surface2:#e8f5e8; --surface3:#daeeda; --text:#0c1a0c; --text-muted:#5a7a5a; --border:rgba(0,0,0,.08); --accent:#1a8a04; --accent-dim:rgba(26,138,4,.12); --accent-glow:rgba(26,138,4,.25); --accent-text:#fff; }
   [data-theme="ember"]:not([data-mode="dark"])  { --bg:#fdf5f0; --surface:#fff; --surface2:#fce8dc; --text:#1a0c06; --text-muted:#7a5040; --border:rgba(0,0,0,.08); --accent:#cc2200; --accent-text:#fff; --accent-dim:rgba(204,34,0,.10); --accent-glow:rgba(204,34,0,.25); }
   [data-theme="dusk"]:not([data-mode="dark"])   { --bg:#f8f4fe; --surface:#fff; --surface2:#ede0fb; --text:#140c28; --text-muted:#7060a0; --border:rgba(0,0,0,.08); --accent:#7700cc; --accent-text:#fff; --accent-dim:rgba(119,0,204,.10); --accent-glow:rgba(119,0,204,.25); }
   [data-theme="arctic"]:not([data-mode="dark"]) { --bg:#f0f8fc; --surface:#fff; --surface2:#ddf0f8; --text:#040c14; --text-muted:#406080; --border:rgba(0,0,0,.08); --accent:#0077cc; --accent-text:#fff; --accent-dim:rgba(0,119,204,.10); --accent-glow:rgba(0,119,204,.25); }
