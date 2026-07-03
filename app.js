@@ -607,11 +607,19 @@ function makeReorderCard(pace, idx, total) {
       <button class="reorder-arrow" data-action="up"   aria-label="Move up"  ${idx === 0          ? 'disabled' : ''}>↑</button>
       <button class="reorder-arrow" data-action="down" aria-label="Move down"${idx === total - 1  ? 'disabled' : ''}>↓</button>
       <button class="reorder-arrow" data-action="dup"  aria-label="Duplicate"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+      <button class="reorder-arrow danger" data-action="del" aria-label="Delete">×</button>
     </div>`;
   card.querySelector('[data-action="up"]')  .addEventListener('click', () => movePaceUp(pace.id));
   card.querySelector('[data-action="down"]').addEventListener('click', () => movePaceDown(pace.id));
   card.querySelector('[data-action="dup"]') .addEventListener('click', () => {
     persistPace(duplicatePace(pace));
+  });
+  card.querySelector('[data-action="del"]').addEventListener('click', async () => {
+    // Same confirm + delete path as the builder's Delete button; deletePace
+    // re-renders the list, and reorderMode persists so Edit mode stays open.
+    if (await confirmDialog(`Delete "${pace.name || 'this pace'}"?`, { confirmText: 'Delete', danger: true })) {
+      await deletePace(pace.id);
+    }
   });
   return card;
 }

@@ -169,13 +169,15 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
    HOME — Pace List
    ============================================================ */
 
-/* Fixed-height slot whether empty or showing a message, so the pace list
-   never shifts when sync text appears/clears; messages fade out via opacity. */
-.sync-status { font-size:12px; color:var(--text-muted); padding:8px 0 4px; text-align:center; height:27px; overflow:hidden; transition:opacity .45s var(--ease); }
+/* Floating status pill: absolutely positioned (out of the document flow), so
+   sync messages never move the pace list — they hover briefly under the
+   header, fade, and vanish. :empty hides it entirely between messages. */
+.sync-status { position:absolute; top:calc(58px + var(--safe-top)); left:50%; transform:translateX(-50%); z-index:5; font-size:12px; color:var(--text-muted); background:var(--surface2); border:1px solid var(--border); border-radius:999px; padding:5px 14px; white-space:nowrap; pointer-events:none; box-shadow:var(--shadow-1); transition:opacity .45s var(--ease); }
+.sync-status:empty { display:none; }
 .sync-status.error { color:#ff6666; }
 .sync-status.ok { color:var(--accent); }
 .pace-list { padding-bottom:8px; }
-.pace-group-title { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-muted); padding:20px 0 8px; }
+.pace-group-title { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-muted); padding:6px 0 8px; }
 /* Row that holds the "My Paces" title and the Reorder/Done toggle button. */
 .pace-group-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .pace-group-header .pace-group-title { padding:20px 0 8px; }
@@ -206,6 +208,7 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
 .reorder-arrow { width:36px; height:36px; border:1px solid var(--border); background:var(--surface2); color:var(--text); border-radius:8px; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background var(--transition),border-color var(--transition); }
 .reorder-arrow:hover, .reorder-arrow:active { background:var(--surface3); border-color:var(--accent-dim); }
 .reorder-arrow:disabled { opacity:.3; cursor:not-allowed; }
+.reorder-arrow.danger:hover, .reorder-arrow.danger:active { background:rgba(255,60,60,.12); color:#ff4444; border-color:rgba(255,60,60,.3); }
 
 /* Quality floor: honour reduced-motion for the screen slide and the card lift. */
 @media (prefers-reduced-motion: reduce) {
