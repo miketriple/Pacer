@@ -250,7 +250,9 @@ body { font-family:'Barlow',sans-serif; font-weight:400; background:var(--bg-gra
    hover lifts. */
 .template-card { background:linear-gradient(180deg, var(--surface2), var(--surface)); border:1px solid var(--border); border-radius:12px; padding:12px 14px; display:flex; align-items:center; gap:12px; cursor:pointer; width:100%; text-align:left; box-shadow:inset 0 1px 0 rgba(255,255,255,.04), var(--shadow-1); transition:background var(--transition),border-color var(--transition),transform var(--transition),box-shadow var(--transition); }
 .template-card:hover,.template-card:active { background:linear-gradient(180deg, var(--surface3), var(--surface2)); border-color:var(--accent-dim); transform:translateX(3px) translateY(-1px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), var(--shadow-2); }
-.template-card-dots { display:flex; gap:3px; flex-shrink:0; }
+/* Fixed-width dots column (4 dots × 7px + 3 × 3px gaps) so titles align
+   across cards regardless of dot count — same trick as .pace-card-dots. */
+.template-card-dots { display:flex; gap:3px; flex-shrink:0; min-width:37px; }
 .template-card-dot { width:7px; height:7px; border-radius:50%; }
 .template-card-info { flex:1; min-width:0; }
 .template-card-name { font-family:'Barlow Condensed',sans-serif; font-weight:600; font-size:16px; color:var(--text); }
