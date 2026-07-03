@@ -46,7 +46,7 @@ const state = {
   paces:       [],
   editingPace: null,
   settings: {
-    theme: 'venom', mode: 'system', apiUrl: '', apiKey: '', voiceName: '',
+    theme: 'forest', mode: 'system', apiUrl: '', apiKey: '', voiceName: '',
   },
 };
 
@@ -458,12 +458,27 @@ async function _swapAdjacentPace(paceId, delta) {
 const movePaceUp   = id => _swapAdjacentPace(id, -1);
 const movePaceDown = id => _swapAdjacentPace(id, +1);
 
+let _syncStatusTimers = [];
 function setSyncStatus(msg, cls = '') {
   const el = document.getElementById('sync-status');
   if (!el) return;
+  // A newer message always wins: cancel any pending fade/clear from a
+  // previous transient "Synced" so it can't blank this one later.
+  _syncStatusTimers.forEach(clearTimeout);
+  _syncStatusTimers = [];
   el.textContent = msg;
   el.className   = 'sync-status' + (cls ? ' ' + cls : '');
-  if (cls === 'ok') setTimeout(() => { el.textContent = ''; el.className = 'sync-status'; }, 3000);
+  el.style.opacity = '';
+  // Transient "Synced" confirmation: fade out, then clear. The slot keeps its
+  // fixed height throughout (see .sync-status), so the list never shifts.
+  if (cls === 'ok') {
+    _syncStatusTimers.push(setTimeout(() => {
+      el.style.opacity = '0';
+      _syncStatusTimers.push(setTimeout(() => {
+        el.textContent = ''; el.className = 'sync-status'; el.style.opacity = '';
+      }, 500));
+    }, 3000));
+  }
 }
 
 // ============================================================
