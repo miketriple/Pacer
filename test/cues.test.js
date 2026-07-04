@@ -6,8 +6,10 @@
    what was spoken and hands back a Promise we resolve manually to simulate
    a cue finishing — letting us assert the protected/countdown priority rules:
 
-     - a countdown fires only in silence (skips if anything is speaking)
-     - a countdown never interrupts another countdown
+     - a countdown yields to protected speech (dropped, never spoken late)
+     - a countdown SUPERSEDES a previous countdown number (its value is its
+       timing — cutting off "5" to say "4" on schedule beats skipping "4",
+       and absorbs the web engine's laggy onend)
      - a protected cue (opening / extra / completion) interrupts a countdown
      - a protected cue queues behind another protected cue
    ============================================================ */
@@ -46,17 +48,26 @@ test('countdown — skips while a protected opening cue is speaking, resumes onc
   assert.deepEqual(spoken, ['Hold', '2']);
 });
 
-test('countdown — a number never interrupts another countdown number', async () => {
+test('countdown — a number supersedes a previous number still speaking (no skips)', async () => {
   const { cs, spoken, stops, finishSpeaking } = makeScheduler();
   cs.arm({ name: '', voiceCues: [] });       // no opening cue to isolate countdown behavior
   cs.countdown(3, 5);                         // silence → "3" speaks
   assert.deepEqual(spoken, ['3']);
-  cs.countdown(2, 5);                         // "3" still speaking → "2" skips (no interrupt)
-  assert.deepEqual(spoken, ['3']);
-  assert.deepEqual(stops, []);               // nothing was cancelled
-  await finishSpeaking();                     // "3" done
-  cs.countdown(1, 5);                         // silence → "1" speaks
-  assert.deepEqual(spoken, ['3', '1']);
+  cs.countdown(2, 5);                         // "3" still marked speaking → cancelled, "2" lands on time
+  assert.deepEqual(spoken, ['3', '2']);
+  assert.equal(stops.length, 1);             // the stale "3" was cancelled
+  await finishSpeaking();                     // "2" done
+  cs.countdown(1, 5);                         // silence → "1" speaks normally
+  assert.deepEqual(spoken, ['3', '2', '1']);
+});
+
+test('countdown — a full 5..1 run never drops a number even if none ever "finish"', async () => {
+  // Worst-case web behavior: onend never arrives on time (Chrome lag) — the
+  // old policy skipped every other number here; the new one speaks all five.
+  const { cs, spoken } = makeScheduler();
+  cs.arm({ name: '', voiceCues: [] });
+  for (let n = 5; n >= 1; n--) cs.countdown(n, 5);
+  assert.deepEqual(spoken, ['5', '4', '3', '2', '1']);
 });
 
 test('protected extra cue interrupts a speaking countdown number', async () => {

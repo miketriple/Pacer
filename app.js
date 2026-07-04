@@ -1771,9 +1771,17 @@ async function init() {
     runtime.cues.setSpeechHooks(ringFxSpeechStart, ringFxSpeechEnd);
   }
   syncPaces();
-  // Skip Service Worker inside Capacitor — it uses its own asset serving layer.
+  // PWA retired: actively unregister any service worker left by an earlier
+  // version and drop its caches, so no browser keeps serving a stale shell.
+  // (sw.js itself is now a self-destructing worker for clients we don't reach
+  // here — e.g. a stale cached app.js without this cleanup.)
   if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform()) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.getRegistrations()
+      .then(regs => regs.forEach(r => r.unregister()))
+      .catch(() => {});
+    if (window.caches) {
+      caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
+    }
   }
 }
 

@@ -85,11 +85,12 @@ export class CueScheduler {
    * Call from onTick to speak countdown numbers (e.g. "5, 4, 3, 2, 1").
    * Each number is spoken at most once per segment via the fired-cue set.
    *
-   * A countdown number fires ONLY when nothing is currently speaking.  If
-   * anything is in progress — a protected cue OR another countdown number — this
-   * number is skipped (and marked fired so the next tick moves to the next-lower
-   * number).  A countdown spoken late would be misleading, so we drop it rather
-   * than play it behind schedule or interrupt another number.
+   * Priority: a number yields to PROTECTED speech (opening/extra/completion
+   * cues) — it is dropped, never spoken late behind them.  But a number DOES
+   * supersede a previous countdown number still marked as speaking: its value
+   * is its timing, so cutting off "5" to say "4" on schedule is correct.
+   * (This also absorbs the web Speech API's laggy onend, which used to hold
+   * _busy past the next number's slot and made every other number skip.)
    *
    * @param {number} secondsLeft  Fractional seconds remaining.
    * @param {number} threshold    Speak numbers from this value down to 1.
@@ -100,7 +101,7 @@ export class CueScheduler {
       const key = `cd:${n}`;
       if (!this._fired.has(key)) {
         this._fired.add(key);
-        if (this._busy) return;   // anything speaking → skip; never late, never interrupting
+        if (this._busy && !this._currentIsCountdown) return;   // protected speech → drop, never late
         this._enqueue(String(n), true);
       }
     }
@@ -137,15 +138,16 @@ export class CueScheduler {
    *   cue takes over. If a PROTECTED cue is speaking, queue behind it (FIFO) —
    *   protected cues never cut each other off.
    *
-   *   Countdown number (isCountdown=true): only ever reaches here when
-   *   countdown() has confirmed silence, so it simply speaks. Countdowns never
-   *   interrupt and never sit queued behind anything.
+   *   Countdown number (isCountdown=true): countdown() already dropped it if
+   *   protected speech was in progress. If a PREVIOUS NUMBER is still marked
+   *   speaking, it is superseded — cancelled so this number lands on schedule.
    */
   _enqueue(text, isCountdown = false) {
     if (!text) return;
 
-    if (!isCountdown && this._busy && this._currentIsCountdown) {
-      // Protected cue supersedes a countdown number that's mid-word.
+    if (this._busy && this._currentIsCountdown) {
+      // Whatever arrives over a countdown number supersedes it: protected cues
+      // by priority, the next number by time-meaning.
       if (this._stopFn) this._stopFn().catch(() => {});
       else              window.speechSynthesis?.cancel();
       this._busy = false;   // the cancelled utterance's stale completion is ignored via _speechToken

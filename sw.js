@@ -1,65 +1,23 @@
 /* ============================================================
    PACER — sw.js
-   Service worker: cache-first for app shell, network for API.
+   The PWA is retired (2026-07-03): the Android APK is the real app and the
+   web build is a plain site. This self-destructing worker exists only so
+   browsers that installed an earlier version recover: it replaces the old
+   worker (the file is byte-different, so browsers pick it up on the next
+   visit), wipes every cache, unregisters itself, and reloads its clients so
+   they leave service-worker control and fetch fresh from the network.
+   Keep this file deployed for a while; it is inert for new visitors.
    ============================================================ */
 
-const CACHE = 'pacer-v5';
-const SHELL = [
-  '/',
-  '/index.html',
-  '/style.css',
-  '/app.js',
-  '/utils.js',
-  '/pace.js',
-  '/timer.js',
-  '/cues.js',
-  '/native.js',
-  '/manifest.json',
-  '/templates.json',
-  'https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;500;600;700&family=Barlow:wght@300;400;500&display=swap',
-];
-
-// Install: cache app shell
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())
-  );
+self.addEventListener('install', () => {
+  self.skipWaiting();
 });
 
-// Activate: remove old caches
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-// Fetch: cache-first for shell assets, network-first for API
-self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-
-  // Skip non-GET and API requests (let them go straight to network)
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/workouts')) {
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
-        // Cache successful same-origin and font requests
-        if (response.ok && (url.origin === self.location.origin || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com')) {
-          const clone = response.clone();
-          caches.open(CACHE).then(cache => cache.put(event.request, clone));
-        }
-        return response;
-      }).catch(() => {
-        // Offline fallback: return cached index.html for navigation requests
-        if (event.request.mode === 'navigate') {
-          return caches.match('/index.html');
-        }
-      });
-    })
-  );
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) await caches.delete(key);
+    await self.registration.unregister();
+    const clients = await self.clients.matchAll({ type: 'window' });
+    clients.forEach(client => client.navigate(client.url));
+  })());
 });
