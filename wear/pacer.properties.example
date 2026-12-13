@@ -1,0 +1,5 @@
+# Copy to pacer.properties (git-ignored) to bake your sync server into the
+# watch build, so you don't have to type it on the watch. Both are optional;
+# you can also set them in the watch app's Settings.
+apiUrl=https://your-server.example.com/api
+apiKey=your-api-key
