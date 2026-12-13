@@ -260,6 +260,7 @@ private fun PaceDetailScreen(app: PacerApp, pace: Pace, onStart: () -> Unit) {
 @Composable
 private fun SettingsScreen(app: PacerApp) {
     val settings by app.prefs.settings.collectAsState()
+    val sync by app.repo.sync.collectAsState()
     val listState = rememberScalingLazyListState()
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<String?>(null) }
@@ -328,6 +329,7 @@ private fun SettingsScreen(app: PacerApp) {
                     onClick = { scope.launch { app.repo.syncNow() } },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Sync now") },
+                    secondaryLabel = { Text(syncLabel(sync), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 )
             }
         }

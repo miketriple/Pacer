@@ -11,7 +11,7 @@ val pacerProps = Properties().apply {
     val f = rootProject.file("pacer.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
-fun quoted(key: String) = "\"" + (pacerProps.getProperty(key) ?: "").replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+fun quoted(key: String) = "\"" + (pacerProps.getProperty(key) ?: "").trim().removeSurrounding("\"").trim().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "com.the12414.pacer.wear"

@@ -82,7 +82,12 @@ class Repo(private val context: Context, private val prefs: Prefs) {
                 }
                 try {
                     val code = conn.responseCode
-                    if (code !in 200..299) return@withContext SyncStatus.Error("Server said $code")
+                    if (code !in 200..299) {
+                        // Include the server's reason (e.g. {"error":"..."}) to make failures diagnosable.
+                        val reason = runCatching { conn.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull()
+                            ?.replace(Regex("\\s+"), " ")?.trim()?.take(60).orEmpty()
+                        return@withContext SyncStatus.Error(if (reason.isEmpty()) "Server said $code" else "$code: $reason")
+                    }
                     val body = conn.inputStream.bufferedReader().use { it.readText() }
                     val arr = when (val v = JSONTokener(body).nextValue()) {
                         is JSONArray -> v
