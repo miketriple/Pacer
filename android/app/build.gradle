@@ -18,6 +18,9 @@ android {
     }
     buildTypes {
         release {
+            // Sign with the same debug key the phone's current install uses, so a
+            // release build installs over it (keeping paces/settings) from Android Studio.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
